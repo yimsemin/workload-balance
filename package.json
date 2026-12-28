@@ -1,0 +1,32 @@
+{
+  "name": "workload-balance",
+  "private": true,
+  "license": "MIT",
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "vitest run",
+    "build": "tsc --noEmit && vite build",
+    "build:site": "tsc --noEmit && vite build --base=/workload-balance/ --outDir dist/workload-balance && node scripts/prepare-worker.mjs"
+  },
+  "dependencies": {
+    "highs": "^1.16.1",
+    "pretendard": "1.3.9",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "subproject": "https://codeload.github.com/yimsemin/subproject/tar.gz/v0.5.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

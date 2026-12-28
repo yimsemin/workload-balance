@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: [README.md, 'docs/**/*.md']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      channel: ${{ steps.release.outputs.channel }}
+      artifact-id: ${{ steps.artifact.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Select Worker deployment
+        id: release
+        uses: yimsemin/subproject/.github/actions/static-worker-release@main
+        env:
+          BEFORE: ${{ github.event.before }}
+        with:
+          mode: select
+          config: scripts/release.config.mjs
+
+      - name: Install dependencies
+        if: steps.release.outputs.channel != ''
+        run: npm ci
+      - name: Run production tests
+        if: steps.release.outputs.channel == 'production'
+        run: npm test
+      - name: Build at the public mount
+        if: steps.release.outputs.channel != ''
+        run: npm run build:site
+
+      - name: Validate packaged public assets
+        if: steps.release.outputs.channel != ''
+        uses: yimsemin/subproject/.github/actions/static-worker-release@main
+        with:
+          mode: package
+          config: scripts/release.config.mjs
+          directory: ${{ runner.temp }}/worker-package
+
+      - name: Save exact source artifact
+        if: steps.release.outputs.channel != ''
+        id: artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: worker-${{ github.sha }}
+          path: ${{ runner.temp }}/worker-package
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: verify
+    if: (needs.verify.outputs.channel == 'preview' && vars.PUBLIC_DEVELOP_PREVIEW_ENABLED == 'true') || (needs.verify.outputs.channel == 'production' && vars.PRODUCTION_DEPLOY_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: ${{ needs.verify.outputs.channel == 'preview' && 'public-develop-preview' || 'production-workers' }}
+      deployment: false
+    concurrency:
+      group: workload-balance-publish
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.verify.outputs.artifact-id }}
+          path: ${{ runner.temp }}/worker-package
+      - name: Install pinned Wrangler without deployment credentials
+        uses: yimsemin/subproject/.github/actions/static-worker-release@main
+        with:
+          mode: wrangler
+      - name: Publish checked artifact to the owning Worker
+        uses: yimsemin/subproject/.github/actions/static-worker-release@main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKER_TOKEN }}
+          WRANGLER_SEND_METRICS: "false"
+        with:
+          mode: publish
+          config: scripts/release.config.mjs
+          directory: ${{ runner.temp }}/worker-package

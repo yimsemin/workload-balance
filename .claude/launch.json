@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "workload-balance", "runtimeExecutable": "node", "runtimeArgs": ["scripts/serve.mjs", "--no-open"], "port": 5186 }
+  ]
+}
