@@ -20,9 +20,9 @@ npm run build:site
 2. Cloudflare에 Worker `workload-balance`를 만듭니다. 배포 도구는 이미 있는 Worker의 새 버전만 올립니다.
 3. Worker에 Zone Route `subproject.kr/workload-balance/*`를 연결합니다.
 4. 저장소에 GitHub 환경 `production-workers`(`main`만)와 `public-develop-preview`(`develop`만)를 만들고, 각 환경에 비밀값 `CLOUDFLARE_WORKER_TOKEN`을 넣습니다. 저장소 변수는 `CLOUDFLARE_ACCOUNT_ID`, `PUBLIC_DEVELOP_PREVIEW_ENABLED=true`입니다.
-5. `main`에서 `develop` 브랜치를 만들어 올리고 **Actions → CI → Run workflow → develop**을 실행합니다.
-6. Cloudflare에 표시된 미리보기 주소가 `scripts/release.config.mjs`의 `preview`와 다르면 실행이 접속 확인에서 실패합니다. 값을 표시된 주소로 고쳐 다시 실행하고, 정식판이 바뀌지 않았는지 확인합니다.
-7. [`subproject`](https://github.com/yimsemin/subproject) 저장소의 `deploy/preview-gateway/worker.mjs`에 `/workload-balance/` 경로와 6번의 주소를 등록합니다([미리보기 운영 기준](https://github.com/yimsemin/subproject/blob/main/deploy/preview-gateway/README.md)).
+5. [`subproject`](https://github.com/yimsemin/subproject) 저장소의 `deploy/preview-gateway/worker.mjs`에 `/workload-balance/` 경로와 `scripts/release.config.mjs`의 `preview` 주소를 등록하고 중계 Worker를 배포합니다([미리보기 운영 기준](https://github.com/yimsemin/subproject/blob/main/deploy/preview-gateway/README.md)).
+6. `develop` 브랜치에서 **Actions → CI → Run workflow → develop**을 실행합니다.
+7. 미리보기 주소에서 동작을 확인하고, 정식판이 바뀌지 않았는지 확인합니다.
 8. 저장소 변수 `PRODUCTION_DEPLOY_ENABLED=true`를 추가하고 **Run workflow → main**으로 배포한 뒤 `https://subproject.kr/workload-balance/`에서 자동 배정이 되는지 확인합니다.
 9. `main`을 보호하고 이후 변경은 PR로 올립니다.
 
